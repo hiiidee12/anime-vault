@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anime Vault</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #0a0a1a;
+      color: #e0e0ff;
+      min-height: 100vh;
+    }
+    header {
+      text-align: center;
+      padding: 60px 20px 40px;
+      background: linear-gradient(135deg, #1a0033, #0a001a, #001a33);
+      border-bottom: 2px solid #ff006e33;
+    }
+    header h1 {
+      font-size: 3rem;
+      background: linear-gradient(90deg, #ff006e, #8338ec, #3a86ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+    header p {
+      color: #aaa;
+      font-size: 1.1rem;
+    }
+    .search-box {
+      display: flex;
+      justify-content: center;
+      padding: 30px 20px;
+    }
+    .search-box input {
+      width: 100%;
+      max-width: 500px;
+      padding: 14px 24px;
+      border-radius: 50px;
+      border: 2px solid #8338ec44;
+      background: #111128;
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+    .search-box input:focus { border-color: #8338ec; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 24px;
+      padding: 20px 40px 60px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #12122a;
+      border-radius: 16px;
+      overflow: hidden;
+      transition: transform 0.3s, box-shadow 0.3s;
+      cursor: pointer;
+    }
+    .card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 12px 40px #8338ec33;
+    }
+    .card img {
+      width: 100%;
+      height: 300px;
+      object-fit: cover;
+    }
+    .card .info { padding: 16px; }
+    .card .info h3 { font-size: 1rem; margin-bottom: 6px; color: #fff; }
+    .card .info span {
+      font-size: 0.8rem;
+      color: #ff006e;
+      font-weight: 600;
+    }
+    .card .info p {
+      font-size: 0.85rem;
+      color: #888;
+      margin-top: 6px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    footer {
+      text-align: center;
+      padding: 30px;
+      color: #555;
+      font-size: 0.85rem;
+      border-top: 1px solid #ffffff11;
+    }
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #8338ec;
+      font-size: 1.2rem;
+    }
+    .error {
+      text-align: center;
+      padding: 40px;
+      color: #ff006e;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1> Anime Vault</h1>
+    <p>Discover your next favorite anime</p>
+  </header>
+  <div class="search-box">
+    <input type="text" id="search" placeholder="Search anime..." onkeyup="debounceSearch()">
+  </div>
+  <div class="grid" id="anime-grid">
+    <div class="loading">Loading anime...</div>
+  </div>
+  <footer>Anime Vault &copy; 2026 | Powered by Jikan API</footer>
+
+  <script>
+    const grid = document.getElementById('anime-grid');
+    const searchInput = document.getElementById('search');
+    let debounceTimer;
+
+    async function fetchAnime(query = '') {
+      const url = query
+        ? `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query)}&limit=12`
+        : `https://api.jikan.moe/v4/top/anime?limit=12`;
+      try {
+        grid.innerHTML = '<div class="loading">Loading...</div>';
+        const res = await fetch(url);
+        const data = await res.json();
+        renderAnime(data.data);
+      } catch (e) {
+        grid.innerHTML = '<div class="error">Failed to load anime. Try again!</div>';
+      }
+    }
+
+    function renderAnime(animeList) {
+      if (!animeList || animeList.length === 0) {
+        grid.innerHTML = '<div class="error">No anime found!</div>';
+        return;
+      }
+      grid.innerHTML = animeList.map(a => `
+        <div class="card" onclick="window.open('${a.url}', '_blank')">
+          <img src="${a.images.jpg.large_image_url}" alt="${a.title}" loading="lazy">
+          <div class="info">
+            <h3>${a.title}</h3>
+            <span> ${a.score || 'N/A'} | ${a.type || 'Unknown'}</span>
+            <p>${a.synopsis || 'No synopsis available.'}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function debounceSearch() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        const q = searchInput.value.trim();
+        fetchAnime(q);
+      }, 500);
+    }
+
+    fetchAnime();
+  </script>
+</body>
+</html>
